@@ -25,7 +25,7 @@ class MermaidSyntaxSchemaWriter : SchemaWriter {
                     foreignKey.columns.joinToString(", ") { column -> "FK($column)" }
 
                 val isUnique = entity.indices.any { index ->
-                    index.unique && index.columnNames.containsAll(foreignKey.columns)
+                    index.unique && foreignKey.columns.containsAll(index.columnNames)
                 }
                 val isNullable = foreignKey.columns.any { column ->
                     val field = entity.fields.find { it.columnName == column }
