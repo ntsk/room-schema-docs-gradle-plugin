@@ -10,17 +10,18 @@ class RoomSchemaDocsPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val extension =
             project.extensions.create("roomSchemaDocs", RoomSchemaDocsExtension::class.java)
+        val projectDir = project.projectDir
 
         project.tasks.register("generateRoomSchemaDocs") { task ->
             task.group = "documentation"
             task.description = "Generate Mermaid ER diagrams from Room schema JSON files."
 
             task.doLast {
-                val schemaDir = File(extension.resolveSchemaDir())
-                val outputDir = File(extension.resolveOutputDir())
+                val schemaDir = projectDir.resolve(extension.resolveSchemaDir())
+                val outputDir = projectDir.resolve(extension.resolveOutputDir())
 
                 if (!schemaDir.exists()) {
-                    throw IllegalArgumentException("Schema directory does not exist: ${extension.resolveSchemaDir()}")
+                    throw IllegalArgumentException("Schema directory does not exist: ${schemaDir.absolutePath}")
                 }
 
                 if (!outputDir.exists()) {
@@ -35,7 +36,7 @@ class RoomSchemaDocsPlugin : Plugin<Project> {
                     .toList()
 
                 if (jsonFiles.isEmpty()) {
-                    throw IllegalArgumentException("No schema files found in directory or subdirectories: ${extension.resolveSchemaDir()}")
+                    throw IllegalArgumentException("No schema files found in directory or subdirectories: ${schemaDir.absolutePath}")
                 }
 
                 jsonFiles
