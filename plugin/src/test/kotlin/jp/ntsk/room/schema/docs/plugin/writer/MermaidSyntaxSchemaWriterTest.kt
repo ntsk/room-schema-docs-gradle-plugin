@@ -116,7 +116,7 @@ class MermaidSyntaxSchemaWriterTest {
     }
 
     @Test
-    fun `write generates has-one relation for unique non-nullable FK`() {
+    fun `write generates zero-or-one child for unique non-nullable FK`() {
         val users = createSimpleEntity(
             tableName = "users",
             fields = listOf(Field("id", "id", "INTEGER", true)),
@@ -138,11 +138,11 @@ class MermaidSyntaxSchemaWriterTest {
         )
         val result = writer.write(createSchema(listOf(users, profiles)))
 
-        assertContains(result, "users ||--|| profiles : \"FK(user_id)\"")
+        assertContains(result, "users ||--o| profiles : \"FK(user_id)\"")
     }
 
     @Test
-    fun `write generates has-zero-or-one relation for unique nullable FK`() {
+    fun `write generates optional parent and zero-or-one child for unique nullable FK`() {
         val users = createSimpleEntity(
             tableName = "users",
             fields = listOf(Field("id", "id", "INTEGER", true)),
@@ -164,7 +164,7 @@ class MermaidSyntaxSchemaWriterTest {
         )
         val result = writer.write(createSchema(listOf(users, subscriptions)))
 
-        assertContains(result, "users ||--o| subscriptions : \"FK(user_id)\"")
+        assertContains(result, "users |o--o| subscriptions : \"FK(user_id)\"")
     }
 
     @Test
@@ -263,7 +263,7 @@ class MermaidSyntaxSchemaWriterTest {
     }
 
     @Test
-    fun `write generates has-one relation when unique index covers part of composite FK`() {
+    fun `write generates zero-or-one child when unique index covers part of composite FK`() {
         val orders = createSimpleEntity(
             tableName = "orders",
             fields = listOf(
@@ -295,11 +295,11 @@ class MermaidSyntaxSchemaWriterTest {
         )
         val result = writer.write(createSchema(listOf(orders, invoices)))
 
-        assertContains(result, "orders ||--|| invoices : \"FK(shop_id), FK(order_number)\"")
+        assertContains(result, "orders ||--o| invoices : \"FK(shop_id), FK(order_number)\"")
     }
 
     @Test
-    fun `write generates has-one relation when primary key is the FK`() {
+    fun `write generates zero-or-one child when primary key is the FK`() {
         val users = createSimpleEntity(
             tableName = "users",
             fields = listOf(Field("id", "id", "INTEGER", true)),
@@ -318,7 +318,7 @@ class MermaidSyntaxSchemaWriterTest {
         )
         val result = writer.write(createSchema(listOf(users, profiles)))
 
-        assertContains(result, "users ||--|| profiles : \"FK(user_id)\"")
+        assertContains(result, "users ||--o| profiles : \"FK(user_id)\"")
     }
 
     @Test
@@ -342,5 +342,61 @@ class MermaidSyntaxSchemaWriterTest {
         val result = writer.write(createSchema(listOf(tasks, taskTags)))
 
         assertContains(result, "tasks ||--o{ task_tags : \"FK(task_id)\"")
+    }
+
+    @Test
+    fun `write generates optional parent for nullable FK`() {
+        val users = createSimpleEntity(
+            tableName = "users",
+            fields = listOf(Field("id", "id", "INTEGER", true)),
+            primaryKeyColumns = listOf("id")
+        )
+        val tasks = createSimpleEntity(
+            tableName = "tasks",
+            fields = listOf(
+                Field("id", "id", "INTEGER", true),
+                Field("authorId", "author_id", "INTEGER", false)
+            ),
+            primaryKeyColumns = listOf("id"),
+            foreignKeys = listOf(
+                ForeignKey("users", "SET NULL", "NO ACTION", listOf("author_id"), listOf("id"))
+            )
+        )
+        val result = writer.write(createSchema(listOf(users, tasks)))
+
+        assertContains(result, "users |o--o{ tasks : \"FK(author_id)\"")
+    }
+
+    @Test
+    fun `write generates optional parent when any column of composite FK is nullable`() {
+        val orders = createSimpleEntity(
+            tableName = "orders",
+            fields = listOf(
+                Field("shopId", "shop_id", "INTEGER", true),
+                Field("number", "number", "INTEGER", true)
+            ),
+            primaryKeyColumns = listOf("shop_id", "number")
+        )
+        val notes = createSimpleEntity(
+            tableName = "notes",
+            fields = listOf(
+                Field("id", "id", "INTEGER", true),
+                Field("shopId", "shop_id", "INTEGER", true),
+                Field("orderNumber", "order_number", "INTEGER", false)
+            ),
+            primaryKeyColumns = listOf("id"),
+            foreignKeys = listOf(
+                ForeignKey(
+                    "orders",
+                    "CASCADE",
+                    "NO ACTION",
+                    listOf("shop_id", "order_number"),
+                    listOf("shop_id", "number")
+                )
+            )
+        )
+        val result = writer.write(createSchema(listOf(orders, notes)))
+
+        assertContains(result, "orders |o--o{ notes : \"FK(shop_id), FK(order_number)\"")
     }
 }
