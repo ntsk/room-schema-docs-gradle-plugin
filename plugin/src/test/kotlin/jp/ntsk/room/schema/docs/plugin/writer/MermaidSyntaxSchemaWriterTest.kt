@@ -297,4 +297,50 @@ class MermaidSyntaxSchemaWriterTest {
 
         assertContains(result, "orders ||--|| invoices : \"FK(shop_id), FK(order_number)\"")
     }
+
+    @Test
+    fun `write generates has-one relation when primary key is the FK`() {
+        val users = createSimpleEntity(
+            tableName = "users",
+            fields = listOf(Field("id", "id", "INTEGER", true)),
+            primaryKeyColumns = listOf("id")
+        )
+        val profiles = createSimpleEntity(
+            tableName = "profiles",
+            fields = listOf(
+                Field("userId", "user_id", "INTEGER", true),
+                Field("address", "address", "TEXT", true)
+            ),
+            primaryKeyColumns = listOf("user_id"),
+            foreignKeys = listOf(
+                ForeignKey("users", "CASCADE", "NO ACTION", listOf("user_id"), listOf("id"))
+            )
+        )
+        val result = writer.write(createSchema(listOf(users, profiles)))
+
+        assertContains(result, "users ||--|| profiles : \"FK(user_id)\"")
+    }
+
+    @Test
+    fun `write generates has-many relation when FK is part of composite primary key`() {
+        val tasks = createSimpleEntity(
+            tableName = "tasks",
+            fields = listOf(Field("id", "id", "INTEGER", true)),
+            primaryKeyColumns = listOf("id")
+        )
+        val taskTags = createSimpleEntity(
+            tableName = "task_tags",
+            fields = listOf(
+                Field("taskId", "task_id", "INTEGER", true),
+                Field("tagId", "tag_id", "INTEGER", true)
+            ),
+            primaryKeyColumns = listOf("task_id", "tag_id"),
+            foreignKeys = listOf(
+                ForeignKey("tasks", "CASCADE", "NO ACTION", listOf("task_id"), listOf("id"))
+            )
+        )
+        val result = writer.write(createSchema(listOf(tasks, taskTags)))
+
+        assertContains(result, "tasks ||--o{ task_tags : \"FK(task_id)\"")
+    }
 }
