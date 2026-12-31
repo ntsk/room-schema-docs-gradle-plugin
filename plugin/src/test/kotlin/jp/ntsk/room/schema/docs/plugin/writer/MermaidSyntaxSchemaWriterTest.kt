@@ -228,4 +228,73 @@ class MermaidSyntaxSchemaWriterTest {
         assertContains(result, "standalone {")
         assertFalse(result.contains("||"))
     }
+
+    @Test
+    fun `write generates has-many relation when unique index covers more than FK columns`() {
+        val users = createSimpleEntity(
+            tableName = "users",
+            fields = listOf(Field("id", "id", "INTEGER", true)),
+            primaryKeyColumns = listOf("id")
+        )
+        val memberships = createSimpleEntity(
+            tableName = "memberships",
+            fields = listOf(
+                Field("id", "id", "INTEGER", true),
+                Field("userId", "user_id", "INTEGER", true),
+                Field("groupId", "group_id", "INTEGER", true)
+            ),
+            primaryKeyColumns = listOf("id"),
+            indices = listOf(
+                Index(
+                    "index_memberships_user_id_group_id",
+                    true,
+                    listOf("user_id", "group_id"),
+                    emptyList(),
+                    ""
+                )
+            ),
+            foreignKeys = listOf(
+                ForeignKey("users", "CASCADE", "NO ACTION", listOf("user_id"), listOf("id"))
+            )
+        )
+        val result = writer.write(createSchema(listOf(users, memberships)))
+
+        assertContains(result, "users ||--o{ memberships : \"FK(user_id)\"")
+    }
+
+    @Test
+    fun `write generates has-one relation when unique index covers part of composite FK`() {
+        val orders = createSimpleEntity(
+            tableName = "orders",
+            fields = listOf(
+                Field("shopId", "shop_id", "INTEGER", true),
+                Field("number", "number", "INTEGER", true)
+            ),
+            primaryKeyColumns = listOf("shop_id", "number")
+        )
+        val invoices = createSimpleEntity(
+            tableName = "invoices",
+            fields = listOf(
+                Field("id", "id", "INTEGER", true),
+                Field("shopId", "shop_id", "INTEGER", true),
+                Field("orderNumber", "order_number", "INTEGER", true)
+            ),
+            primaryKeyColumns = listOf("id"),
+            indices = listOf(
+                Index("index_invoices_order_number", true, listOf("order_number"), emptyList(), "")
+            ),
+            foreignKeys = listOf(
+                ForeignKey(
+                    "orders",
+                    "CASCADE",
+                    "NO ACTION",
+                    listOf("shop_id", "order_number"),
+                    listOf("shop_id", "number")
+                )
+            )
+        )
+        val result = writer.write(createSchema(listOf(orders, invoices)))
+
+        assertContains(result, "orders ||--|| invoices : \"FK(shop_id), FK(order_number)\"")
+    }
 }
