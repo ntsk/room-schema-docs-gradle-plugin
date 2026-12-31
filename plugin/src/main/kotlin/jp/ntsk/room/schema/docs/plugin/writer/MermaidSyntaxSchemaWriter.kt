@@ -24,8 +24,10 @@ class MermaidSyntaxSchemaWriter : SchemaWriter {
                 val relationLabel =
                     foreignKey.columns.joinToString(", ") { column -> "FK($column)" }
 
-                val isUnique = entity.indices.any { index ->
-                    index.unique && foreignKey.columns.containsAll(index.columnNames)
+                val uniqueColumnSets = entity.indices.filter { it.unique }.map { it.columnNames } +
+                        listOf(entity.primaryKey.columnNames)
+                val isUnique = uniqueColumnSets.any { columns ->
+                    columns.isNotEmpty() && foreignKey.columns.containsAll(columns)
                 }
                 val isNullable = foreignKey.columns.any { column ->
                     val field = entity.fields.find { it.columnName == column }
