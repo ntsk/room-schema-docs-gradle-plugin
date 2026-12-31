@@ -33,11 +33,9 @@ class MermaidSyntaxSchemaWriter : SchemaWriter {
                     val field = entity.fields.find { it.columnName == column }
                     field?.notNull == false
                 }
-                val relationSyntax = when {
-                    isUnique && !isNullable -> HAS_ONE
-                    isUnique && isNullable -> HAS_ZERO_OR_ONE
-                    else -> HAS_MANY
-                }
+                val parentCardinality = if (isNullable) ZERO_OR_ONE_PARENT else EXACTLY_ONE_PARENT
+                val childCardinality = if (isUnique) ZERO_OR_ONE_CHILD else ZERO_OR_MORE_CHILDREN
+                val relationSyntax = "$parentCardinality--$childCardinality"
                 "${foreignKey.table} $relationSyntax ${entity.tableName} : \"$relationLabel\""
             }
         }.joinToString("\n")
@@ -66,8 +64,9 @@ class MermaidSyntaxSchemaWriter : SchemaWriter {
         private const val CODE_SYNTAX_START = "```mermaid"
         private const val CODE_SYNTAX_END = "```"
         private const val ER_DIAGRAM = "erDiagram"
-        private const val HAS_MANY = "||--o{"
-        private const val HAS_ONE = "||--||"
-        private const val HAS_ZERO_OR_ONE = "||--o|"
+        private const val EXACTLY_ONE_PARENT = "||"
+        private const val ZERO_OR_ONE_PARENT = "|o"
+        private const val ZERO_OR_ONE_CHILD = "o|"
+        private const val ZERO_OR_MORE_CHILDREN = "o{"
     }
 }
