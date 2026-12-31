@@ -70,4 +70,13 @@ class RoomSchemaDocsPluginTest {
 
         assertTrue(File(outputDir, "com.example.AppDatabase/1.md").isFile)
     }
+
+    @Test
+    fun `only file extension is replaced in output path`() {
+        putSchema("schemas/com.example.json.AppDatabase/1.json")
+
+        runTask()
+
+        assertTrue(File(projectDir, "docs/com.example.json.AppDatabase/1.md").isFile)
+    }
 }
