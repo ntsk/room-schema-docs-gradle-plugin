@@ -4,7 +4,6 @@ import jp.ntsk.room.schema.docs.plugin.serializer.SchemaSerializer
 import jp.ntsk.room.schema.docs.plugin.writer.MermaidSyntaxSchemaWriter
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import java.io.File
 
 class RoomSchemaDocsPlugin : Plugin<Project> {
     override fun apply(project: Project) {
@@ -43,8 +42,8 @@ class RoomSchemaDocsPlugin : Plugin<Project> {
                     .forEach { file ->
                         task.logger.lifecycle(file.toPath().toString())
 
-                        val relativePath = schemaDir.toPath().relativize(file.toPath()).toString()
-                        val outputFile = File(outputDir, relativePath.replace(".json", ".md"))
+                        val outputFile = outputDir.resolve(file.relativeTo(schemaDir))
+                            .resolveSibling("${file.nameWithoutExtension}.md")
                         outputFile.parentFile?.mkdirs()
 
                         val roomSchema = serializer.serialize(file)
